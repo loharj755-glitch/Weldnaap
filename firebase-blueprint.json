@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "CustomerJob": {
+      "title": "CustomerJob",
+      "description": "A welder's customer diary entry containing contact details, job category, fabrication status, pricing info, and notes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner Firebase UID"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer full name or shop name (1-80 chars)"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer phone number (0-20 chars)"
+        },
+        "address": {
+          "type": "string",
+          "description": "Optional site address or landmark (0-200 chars)"
+        },
+        "jobType": {
+          "type": "string",
+          "enum": ["GATE", "GRILL", "SHUTTER", "RAILING", "WINDOW", "SHED", "DOOR", "CUSTOM"],
+          "description": "Fabrication work category"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["NAAP", "ORDER", "WORK", "READY", "DELIVERED"],
+          "description": "Current workflow stage in the welding workshop"
+        },
+        "ratePerSqFt": {
+          "type": "number",
+          "description": "Optional price rate per square foot"
+        },
+        "advancePaid": {
+          "type": "number",
+          "description": "Optional advance amount paid by customer"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional design or material specification notes (0-1000 chars)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "customerName", "phone", "jobType", "status", "createdAt", "updatedAt"]
+    },
+    "MeasurementItem": {
+      "title": "MeasurementItem",
+      "description": "An individual height x width measurement line item belonging to a customer welding job.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner Firebase UID"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Parent CustomerJob document ID"
+        },
+        "label": {
+          "type": "string",
+          "description": "Name of measured piece, e.g., Main Gate or Kitchen Grill (1-80 chars)"
+        },
+        "widthMm": {
+          "type": "number",
+          "description": "Width in millimeters (0-500000)"
+        },
+        "heightMm": {
+          "type": "number",
+          "description": "Height in millimeters (0-500000)"
+        },
+        "depthMm": {
+          "type": "number",
+          "description": "Optional frame depth or thickness in millimeters (0-500000)"
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Number of identical pieces (1-999)"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["LASER_CAM", "MANUAL"],
+          "description": "Whether captured via camera laser measure or entered manually"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional steel section or design note (0-400 chars)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "customerId", "label", "widthMm", "heightMm", "quantity", "source", "createdAt", "updatedAt"]
+    },
+    "QuickMeasurement": {
+      "title": "QuickMeasurement",
+      "description": "Standalone quick measurement captured with the camera laser tape before linking to a customer.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner Firebase UID"
+        },
+        "label": {
+          "type": "string",
+          "description": "Short label for the quick measurement (1-80 chars)"
+        },
+        "widthMm": {
+          "type": "number",
+          "description": "Measured width in millimeters (0-500000)"
+        },
+        "heightMm": {
+          "type": "number",
+          "description": "Measured height in millimeters (0-500000)"
+        },
+        "distanceCm": {
+          "type": "number",
+          "description": "Reference camera-to-surface distance used during capture (10-10000 cm)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "label", "widthMm", "heightMm", "distanceCm", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerJob" },
+      "description": "User-scoped customer diary entries and welding orders."
+    },
+    "/users/{userId}/customers/{customerId}/measurements/{measurementId}": {
+      "schema": { "$ref": "#/entities/MeasurementItem" },
+      "description": "Individual height x width measurements attached to a customer job."
+    },
+    "/users/{userId}/quick_measurements/{measurementId}": {
+      "schema": { "$ref": "#/entities/QuickMeasurement" },
+      "description": "Standalone quick measurements captured via the camera laser tool."
+    }
+  }
+}

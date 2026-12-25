@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">WeldNaap</string>
+    <string name="nav_measure">Measure</string>
+    <string name="nav_diary">Diary</string>
+    <string name="nav_history">Tools</string>
+    <string name="auth_title">WeldNaap</string>
+    <string name="auth_subtitle">Camera Laser Tape &amp; Welder Naap Diary</string>
+    <string name="auth_desc">Ghar, gate aur grill ka naap camera se lein aur customer ki diary hamesha surakshit rakhein.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="camera_permission_title">Camera Permission Needed</string>
+    <string name="camera_permission_desc">Laser measurement line dikhane aur gate/grill ka naap calculate karne ke liye camera access zaroori hai.</string>
+    <string name="grant_camera_permission">Allow Camera</string>
+    <string name="save_to_diary">Save to Diary</string>
+    <string name="add_customer">New Customer</string>
+    <string name="search_customers_hint">Search name or phone…</string>
+    <string name="empty_diary_title">Diary Khali Hai</string>
+    <string name="empty_diary_desc">Apna pehla customer ya gate/grill ka naap add karein.</string>
+    <string name="empty_measurements_desc">Camera laser se naap lein ya haath se size add karein.</string>
+    <string name="empty_quick_history">Abhi koi quick naap save nahi hai.</string>
+    <string name="cd_app_logo">WeldNaap laser measurement logo</string>
+    <string name="cd_hero_banner">Metal gate and window grill blueprint with laser measurement lines</string>
+    <string name="cd_empty_diary">Measurement notebook and steel tape measure illustration</string>
+    <string name="cd_call_customer">Call customer</string>
+    <string name="cd_whatsapp_customer">Share on WhatsApp</string>
+    <string name="cd_share_slip">Share measurement slip</string>
+    <string name="cd_delete_item">Delete item</string>
+    <string name="cd_edit_item">Edit item</string>
+    <string name="cd_toggle_flash">Toggle flashlight</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_reset_measure">Reset measurement</string>
+    <string name="cd_clear_search">Clear search</string>
+</resources>

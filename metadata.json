@@ -1,0 +1,6 @@
+{
+  "name": "WeldNaap",
+  "description": "Camera laser-style measurement tape and customer measurement diary for welders and fabricators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

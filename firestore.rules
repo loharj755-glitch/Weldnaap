@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidJobType(jobType) {
+      return jobType in ['GATE', 'GRILL', 'SHUTTER', 'RAILING', 'WINDOW', 'SHED', 'DOOR', 'CUSTOM'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['NAAP', 'ORDER', 'WORK', 'READY', 'DELIVERED'];
+    }
+
+    function isValidSource(source) {
+      return source in ['LASER_CAM', 'MANUAL'];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidCustomerJob(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+             data.phone is string && data.phone.size() <= 20 &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 200)) &&
+             data.jobType is string && isValidJobType(data.jobType) &&
+             data.status is string && isValidStatus(data.status) &&
+             (!('ratePerSqFt' in data) || (data.ratePerSqFt is number && data.ratePerSqFt >= 0 && data.ratePerSqFt <= 100000)) &&
+             (!('advancePaid' in data) || (data.advancePaid is number && data.advancePaid >= 0 && data.advancePaid <= 10000000)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMeasurementItem(data, userId, customerId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.customerId is string &&
+             data.customerId == customerId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.widthMm is number && data.widthMm >= 0 && data.widthMm <= 500000 &&
+             data.heightMm is number && data.heightMm >= 0 && data.heightMm <= 500000 &&
+             (!('depthMm' in data) || (data.depthMm is number && data.depthMm >= 0 && data.depthMm <= 500000)) &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 999 &&
+             data.source is string && isValidSource(data.source) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 400)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuickMeasurement(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.widthMm is number && data.widthMm >= 0 && data.widthMm <= 500000 &&
+             data.heightMm is number && data.heightMm >= 0 && data.heightMm <= 500000 &&
+             data.distanceCm is number && data.distanceCm >= 10 && data.distanceCm <= 10000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- User-Scoped Customer Jobs Diary ---
+    match /users/{userId}/customers/{customerId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(customerId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(customerId) &&
+                       incoming().keys().hasAll(['userId', 'customerName', 'phone', 'jobType', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'customerName', 'phone', 'address', 'jobType', 'status', 'ratePerSqFt', 'advancePaid', 'notes', 'createdAt', 'updatedAt']) &&
+                       isValidCustomerJob(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(customerId) &&
+                       isValidCustomerJob(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'customerName', 'phone', 'address', 'jobType', 'status', 'ratePerSqFt', 'advancePaid', 'notes', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(customerId);
+
+      // --- Customer Measurement Line Items Subcollection ---
+      match /measurements/{measurementId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(customerId) && isValidId(measurementId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(customerId) &&
+                         isValidId(measurementId) &&
+                         incoming().keys().hasAll(['userId', 'customerId', 'label', 'widthMm', 'heightMm', 'quantity', 'source', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'customerId', 'label', 'widthMm', 'heightMm', 'depthMm', 'quantity', 'source', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidMeasurementItem(incoming(), userId, customerId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/customers/$(customerId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(customerId) &&
+                         isValidId(measurementId) &&
+                         isValidMeasurementItem(incoming(), userId, customerId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().customerId == existing().customerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'label', 'widthMm', 'heightMm', 'depthMm', 'quantity', 'source', 'note', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(customerId) && isValidId(measurementId);
+      }
+    }
+
+    // --- Quick Laser Measurements History ---
+    match /users/{userId}/quick_measurements/{measurementId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(measurementId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(measurementId) &&
+                       incoming().keys().hasAll(['userId', 'label', 'widthMm', 'heightMm', 'distanceCm', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'label', 'widthMm', 'heightMm', 'distanceCm', 'createdAt']) &&
+                       isValidQuickMeasurement(incoming(), userId);
+
+      allow update: if false;
+
+      allow delete: if isOwner(userId) && isValidId(measurementId);
+    }
+  }
+}
