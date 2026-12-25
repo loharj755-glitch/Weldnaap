@@ -15,6 +15,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify project files
+        run: |
+          echo "Checking required files in repository..."
+          for f in \
+            app/build.gradle.kts \
+            app/google-services.json \
+            app/src/main/res/values/firebase_applet_config.xml \
+            app/src/main/res/font/space_grotesk.ttf \
+            app/src/main/res/font/plus_jakarta_sans.ttf \
+            app/src/main/res/font/jetbrains_mono.ttf \
+            app/src/main/res/drawable/img_weld_hero.jpg \
+            app/src/main/res/drawable/img_diary_empty.jpg \
+            app/src/main/res/drawable/img_icon_fg.jpg \
+            debug.keystore.base64; do
+            if [ -f "$f" ]; then
+              echo "OK: $f"
+            else
+              echo "MISSING: $f"
+            fi
+          done
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -56,21 +77,18 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Ensure Gradle wrapper fallback
-        run: |
-          if [ ! -f gradlew ] || [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            echo "gradlew not present in repo; will use Gradle 9.3.1 installed by setup-gradle."
-          else
-            chmod +x gradlew
-          fi
-
       - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
 
       - name: Build Debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          gradle :app:assembleDebug \
+            --no-daemon \
+            --no-configuration-cache \
+            -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.workers.max=2
 
       - name: Upload WeldNaap APK artifact
         uses: actions/upload-artifact@v4
