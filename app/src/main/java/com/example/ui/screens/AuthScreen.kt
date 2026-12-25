@@ -278,6 +278,7 @@ fun AuthScreen(
                                 scope = scope,
                                 onAuthCancelled = {
                                     isLoading = false
+                                    errorMessage = "Google Sign-In cancel hua ya is APK ka SHA-1 Firebase mein match nahi hua. Dobara try karein ya Firebase mein SHA-1 add karein."
                                 }
                             )
                         },
